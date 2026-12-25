@@ -20,12 +20,13 @@ try {
       updated_at timestamptz NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS simulations_user_updated ON simulations (user_id, updated_at DESC);
-    CREATE TABLE IF NOT EXISTS email_log (
+    CREATE TABLE IF NOT EXISTS usage_log (
       id bigserial PRIMARY KEY,
       user_id text NOT NULL,
+      kind text NOT NULL,
       created_at timestamptz NOT NULL DEFAULT now()
     );
-    CREATE INDEX IF NOT EXISTS email_log_created ON email_log (created_at);
+    CREATE INDEX IF NOT EXISTS usage_log_kind_created ON usage_log (kind, created_at);
   `);
   console.log('Migrasi selesai');
 } finally {

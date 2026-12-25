@@ -1,14 +1,17 @@
 'use client';
 
 import { memo, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { calculatorMarkup } from '@/lib/calculator-markup';
+import { LOAN_TYPES, type LoanType } from '@/lib/loan-types';
 import type { CalcState, Summary } from '@/lib/simulation';
+import Assistant from './Assistant';
 
 export type ExportKind = 'pdf' | 'xlsx';
 
 declare global {
   interface Window {
-    initKreditCalc?: () => () => void;
+    initKreditCalc?: (types: LoanType[]) => () => void;
     KreditCalc?: {
       getState(): CalcState;
       setState(s: CalcState): boolean;
@@ -42,12 +45,14 @@ function loadScripts() {
 
 function Calculator() {
   const [failed, setFailed] = useState(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
+    setSlot(document.getElementById('assistant-slot'));
     let cancelled = false;
     let destroy: (() => void) | undefined;
     loadScripts().then(
-      () => { if (!cancelled) destroy = window.initKreditCalc!(); },
+      () => { if (!cancelled) destroy = window.initKreditCalc!(LOAN_TYPES); },
       () => { if (!cancelled) setFailed(true); }
     );
     return () => { cancelled = true; destroy?.(); };
@@ -57,6 +62,7 @@ function Calculator() {
     <>
       {failed && <p className="load-error" role="alert">Kalkulator gagal dimuat. Periksa koneksi lalu muat ulang halaman.</p>}
       <div dangerouslySetInnerHTML={html} suppressHydrationWarning />
+      {slot && createPortal(<Assistant />, slot)}
     </>
   );
 }

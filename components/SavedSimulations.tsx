@@ -116,14 +116,17 @@ export default function SavedSimulations() {
       else setMsg({ text: 'Tautan parameter rusak atau tidak lengkap.', error: true });
     };
     const email = () => setDialog({ kind: 'email' });
+    const apply = (e: Event) => applyShared((e as CustomEvent<Shared>).detail);
     open();
     window.addEventListener('kredit:ready', open);
     window.addEventListener('hashchange', open);
     window.addEventListener('kredit:email', email);
+    window.addEventListener('kredit:apply', apply);
     return () => {
       window.removeEventListener('kredit:ready', open);
       window.removeEventListener('hashchange', open);
       window.removeEventListener('kredit:email', email);
+      window.removeEventListener('kredit:apply', apply);
     };
   }, [applyShared]);
 

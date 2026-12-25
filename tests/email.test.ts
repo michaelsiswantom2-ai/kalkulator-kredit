@@ -23,7 +23,7 @@ const ok = () => req('teman@contoh.id', { pdf: '%PDF-1.4', xlsx: 'PK\x03\x04' })
 
 beforeAll(() => { execFileSync('node', ['scripts/migrate.mjs'], { env: { ...process.env, DATABASE_URL_UNPOOLED: '' } }); });
 beforeEach(async () => {
-  await db().query('TRUNCATE email_log');
+  await db().query('TRUNCATE usage_log');
   Object.assign(m, { userId: 'a', status: 'verified' });
   m.send.mockReset();
   Object.assign(process.env, { GMAIL_USER: 'situs@gmail.com', GMAIL_APP_PASSWORD: 'abcd efgh' });

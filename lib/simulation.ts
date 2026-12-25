@@ -49,3 +49,4 @@ export const parseEmail = (v: unknown) => {
   const s = text(v, 254);
   return s && /^[^\s@,;<>()"\\]+@[^\s@,;<>()"\\]+\.[^\s@,;<>()"\\.]{2,}$/.test(s) ? s : null;
 };
+export const MAX_QUESTION = 1000;

@@ -1,7 +1,8 @@
 import { currentUser } from '@clerk/nextjs/server';
-import { type Attachment, emailConfigured, PER_USER, release, reserve, sendSimulation } from '@/lib/email';
+import { type Attachment, emailConfigured, sendSimulation } from '@/lib/email';
 import { fail, requireUser } from '@/lib/http';
 import { MAX_ATTACHMENTS, parseEmail } from '@/lib/simulation';
+import { LIMITS, release, reserve } from '@/lib/usage';
 
 export const maxDuration = 45;
 
@@ -34,8 +35,8 @@ export async function POST(req: Request) {
   const sender = (await currentUser())?.primaryEmailAddress;
   if (sender?.verification?.status !== 'verified') return fail(403, 'Verifikasi email akun Anda dulu sebelum mengirim.');
 
-  const slot = await reserve(userId);
-  if (slot === 'user') return fail(429, `Batas ${PER_USER} email per 24 jam tercapai. Coba lagi besok.`);
+  const slot = await reserve('email', userId);
+  if (slot === 'user') return fail(429, `Batas ${LIMITS.email.user} email per 24 jam tercapai. Coba lagi besok.`);
   if (slot === 'site') return fail(429, 'Batas email harian situs ini tercapai. Coba lagi besok.');
   try {
     await sendSimulation(to, sender.emailAddress, attachments);

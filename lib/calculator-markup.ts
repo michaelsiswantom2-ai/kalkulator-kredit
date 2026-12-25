@@ -5,6 +5,9 @@ export const calculatorMarkup = `<div class="widget-container">
     <p>Simulasikan kredit dengan kerangka umum perbankan Indonesia: pilih jenis kredit, atur plafon, tenor, bunga <em>fixed</em> → <em>floating</em>, masa tenggang, agunan (LTV) dan kemampuan bayar (DSR / DSCR). Nilai di luar kebiasaan tetap dihitung, tetapi ditandai beserta catatan peringatannya.</p>
   </div>
 
+  <!-- Asisten AI (components/Assistant.tsx) -->
+  <div id="assistant-slot"></div>
+
   <!-- Loan type -->
   <div class="type-grid" id="type-grid" role="radiogroup" aria-label="Jenis kredit"></div>
   <div class="type-info" id="type-info"></div>

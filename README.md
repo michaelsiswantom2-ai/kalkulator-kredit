@@ -9,4 +9,4 @@ Next.js + Clerk (login) + Neon Postgres (simulasi tersimpan), berjalan di Vercel
 
 Lokal: `vercel link`, `vercel env pull`, `npm install`, `npm run migrate`, `npm run dev`.
 Tes API: `DATABASE_URL=postgres://…@localhost/… npm test` (hanya Postgres lokal).
-Deploy: `vercel deploy --prod` (tabel dibuat otomatis saat build).
+Deploy: otomatis oleh Vercel setiap push ke `main` (tabel dibuat otomatis saat build).

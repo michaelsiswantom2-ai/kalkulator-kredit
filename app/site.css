@@ -28,3 +28,25 @@
   .site-bar { padding: 8px; }
   .save-form input { max-width: none; }
 }
+
+.link-btn { margin-left: 8px; padding: 0; border: 0; background: none; color: var(--primary); font: 600 13px var(--ff-sans); text-decoration: underline; cursor: pointer; }
+.dialog { width: min(520px, calc(100vw - 24px)); padding: 0; border: 0; border-radius: var(--radius-md); color: inherit; box-shadow: 0 20px 50px rgba(0, 0, 0, .25); }
+.dialog::backdrop { background: rgba(17, 24, 39, .5); }
+.dialog-in { padding: 20px; font-size: 14px; line-height: 1.5; }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.dialog h2 { margin: 0; font-size: 18px; }
+.dialog p { margin: 10px 0; }
+.dialog input:not([type=checkbox], [type=file]) { width: 100%; min-height: 40px; padding: 8px 10px; font: 16px var(--ff-sans); color: inherit; border: 1px solid #d1d5db; border-radius: 6px; }
+.dialog form > label { display: block; margin: 12px 0 4px; font-weight: 600; }
+.dialog fieldset { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; padding: 0; border: 0; }
+.dialog legend { padding: 0 0 4px; font-weight: 600; }
+.dialog fieldset label { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.dialog-actions > * { min-height: 40px; }
+.dialog .dialog-hint { font-size: 13px; color: var(--on-surface-variant); }
+.dialog .dialog-note { min-height: 20px; margin: 10px 0 0; font-size: 13px; }
+.dialog-note.error { color: #b91c1c; }
+.file-btn { display: inline-flex; align-items: center; }
+.file-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file-btn:focus-within, .dialog :is(input, button):focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+@media (max-width: 600px) { .site-bar { position: static; } }

@@ -4,9 +4,17 @@ import { memo, useEffect, useState } from 'react';
 import { calculatorMarkup } from '@/lib/calculator-markup';
 import type { CalcState, Summary } from '@/lib/simulation';
 
+export type ExportKind = 'pdf' | 'xlsx';
+
 declare global {
   interface Window {
-    KreditCalc?: { getState(): CalcState; setState(s: CalcState): boolean; getSummary(): Summary };
+    initKreditCalc?: () => () => void;
+    KreditCalc?: {
+      getState(): CalcState;
+      setState(s: CalcState): boolean;
+      getSummary(): Summary;
+      buildFile(kind: ExportKind): Promise<{ filename: string; blob: Blob }>;
+    };
   }
 }
 
@@ -22,23 +30,27 @@ function loadScript(src: string) {
   });
 }
 
-// calculator.js memasang listener ke markup ini, jadi skrip dimuat sekali per pemasangan DOM.
+// Skrip dimuat sekali per halaman. Komponen ini bisa dipasang ulang kapan saja (Clerk menyegarkan
+// halaman setelah login), jadi kalkulator harus diinisialisasi tepat sekali untuk tiap markup.
+let scripts: Promise<void> | undefined;
+function loadScripts() {
+  scripts ??= loadScript('/vendor/chart.umd.js')
+    .then(() => loadScript('/calculator.js'))
+    .catch((e) => { scripts = undefined; throw e; });
+  return scripts;
+}
+
 function Calculator() {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      await Promise.resolve(); // StrictMode: biarkan efek pertama dibatalkan dulu
-      if (cancelled) return;
-      try {
-        if (!('Chart' in window)) await loadScript('/vendor/chart.umd.js');
-        if (!cancelled) await loadScript('/calculator.js');
-      } catch {
-        if (!cancelled) setFailed(true);
-      }
-    })();
-    return () => { cancelled = true; delete window.KreditCalc; };
+    let destroy: (() => void) | undefined;
+    loadScripts().then(
+      () => { if (!cancelled) destroy = window.initKreditCalc!(); },
+      () => { if (!cancelled) setFailed(true); }
+    );
+    return () => { cancelled = true; destroy?.(); };
   }, []);
 
   return (

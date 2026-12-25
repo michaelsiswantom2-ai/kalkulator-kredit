@@ -8,6 +8,8 @@ const client = new pg.Client({ connectionString });
 await client.connect();
 try {
   await client.query(`
+    -- Satu transaksi; dikunci karena dua build Vercel bisa berjalan bersamaan.
+    SELECT pg_advisory_xact_lock(hashtext('migrate'));
     CREATE TABLE IF NOT EXISTS simulations (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       user_id text NOT NULL,
@@ -18,6 +20,12 @@ try {
       updated_at timestamptz NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS simulations_user_updated ON simulations (user_id, updated_at DESC);
+    CREATE TABLE IF NOT EXISTS email_log (
+      id bigserial PRIMARY KEY,
+      user_id text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS email_log_created ON email_log (created_at);
   `);
   console.log('Migrasi selesai');
 } finally {

@@ -42,3 +42,10 @@ export function parseSummary(v: unknown): Summary | null {
   const type = text(v.type, 60), t = text(v.text, 300);
   return type && t ? { type, text: t } : null;
 }
+
+// Vercel menolak body di atas 4,5 MB.
+export const MAX_ATTACHMENTS = 4_000_000;
+export const parseEmail = (v: unknown) => {
+  const s = text(v, 254);
+  return s && /^[^\s@,;<>()"\\]+@[^\s@,;<>()"\\]+\.[^\s@,;<>()"\\.]{2,}$/.test(s) ? s : null;
+};

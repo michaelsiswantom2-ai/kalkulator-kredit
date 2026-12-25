@@ -1,5 +1,6 @@
-// Logika kalkulator (tanpa framework). Dimuat oleh components/Calculator.tsx setelah Chart.js.
-{
+// Logika kalkulator (tanpa framework). components/Calculator.tsx memanggil initKreditCalc()
+// satu kali untuk setiap markup yang terpasang, dan memanggil fungsi kembaliannya saat dilepas.
+window.initKreditCalc = function initKreditCalc() {
   const $ = (id) => document.getElementById(id);
 
   // ---------------------------------------------------------------
@@ -341,12 +342,13 @@
   }
 
   // ---------------- Read state ----------------
+  const MAX_TENOR = 1200; // bulan; tenor tanpa batas akan membuat browser macet
   const radio = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
 
   function readAll() {
     const x = {};
     for (const k in F) x[k] = readField(k);
-    x.tenor = Math.max(1, Math.round(x.tenor));
+    x.tenor = Math.min(MAX_TENOR, Math.max(1, Math.round(x.tenor)));
     x.grace = Math.max(0, Math.round(x.grace));
     x.graceEff = Math.min(x.grace, x.tenor - 1);
     x.graceCapped = x.grace > x.tenor - 1;
@@ -999,7 +1001,7 @@
   }
 
   // ---- Spreadsheet (.xlsx) ----
-  $('btn-xlsx').addEventListener('click', () => runExport($('btn-xlsx'), async () => {
+  async function buildXlsx() {
     await loadLibs('xlsx');
     const XL = window.XLSX;
     const R = reportData();
@@ -1062,7 +1064,11 @@
     XL.utils.book_append_sheet(wb, sheet([yHead].concat(yRows), yKind, [7, 7, 14, 14, 20, 20, 20, 20, 20]), 'Ringkasan Tahunan');
 
     const buf = XL.write(wb, { bookType: 'xlsx', type: 'array' });
-    await saveFile(fileBase() + '.xlsx', new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    return { filename: fileBase() + '.xlsx', blob: new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) };
+  }
+  $('btn-xlsx').addEventListener('click', () => runExport($('btn-xlsx'), async () => {
+    const f = await buildXlsx();
+    saveFile(f.filename, f.blob);
     return 'Spreadsheet (.xlsx) disimpan.';
   }));
 
@@ -1072,7 +1078,7 @@
     .replace(/[≤≥→÷×−✓⚠\u202f\u00a0’]/g, c => PDF_MAP[c])
     .replace(/[^\x00-\xff€–—…•‘“”]/g, '?');
 
-  $('btn-pdf').addEventListener('click', () => runExport($('btn-pdf'), async () => {
+  async function buildPdf() {
     await loadLibs('pdf');
     const { jsPDF } = window.jspdf;
     let blob;
@@ -1198,9 +1204,14 @@
     } finally {
       codeMode = false;
     }
-    await saveFile(fileBase() + '.pdf', blob);
+    return { filename: fileBase() + '.pdf', blob };
+  }
+  $('btn-pdf').addEventListener('click', () => runExport($('btn-pdf'), async () => {
+    const f = await buildPdf();
+    saveFile(f.filename, f.blob);
     return 'PDF disimpan.';
   }));
+  $('btn-email').addEventListener('click', () => window.dispatchEvent(new Event('kredit:email')));
 
   // ---- CSV (jadwal skema aktif) ----
   $('btn-csv').addEventListener('click', () => runExport($('btn-csv'), async () => {
@@ -1223,7 +1234,7 @@
     el.addEventListener('input', () => { sanitize(el, key); update(); });
     el.addEventListener('blur', () => {
       let v = readField(key);
-      if (key === 'tenor') v = Math.max(1, v);
+      if (key === 'tenor') v = Math.min(MAX_TENOR, Math.max(1, v));
       if (key === 'ratio' && !(v > 0)) v = radio('basis') === 'dsr' ? 35 : 1.25;
       el.value = fmtField(key, v);
       update();
@@ -1302,17 +1313,11 @@
 
   // Draf lokal: input tidak hilang saat halaman dimuat ulang atau dialihkan ke halaman login.
   const DRAFT = 'kredit-draft-v1';
-  let draftTimer = 0, ready = false;
+  let ready = false;
   function saveDraft() {
     if (!ready) return;
-    clearTimeout(draftTimer);
-    draftTimer = setTimeout(flushDraft, 300);
-  }
-  function flushDraft() {
-    clearTimeout(draftTimer);
     try { localStorage.setItem(DRAFT, JSON.stringify(getState())); } catch (e) { /* penyimpanan diblokir */ }
   }
-  window.addEventListener('pagehide', () => { if (ready) flushDraft(); });
 
   // Init with KPR defaults
   applyCurrencyLabels();
@@ -1321,5 +1326,11 @@
   update('init');
   try { setState(JSON.parse(localStorage.getItem(DRAFT))); } catch (e) { /* draf rusak atau tidak ada */ }
   ready = true;
-  window.KreditCalc = { getState, setState, getSummary };
-}
+  window.KreditCalc = { getState, setState, getSummary, buildFile: (kind) => (kind === 'pdf' ? buildPdf() : buildXlsx()) };
+  window.dispatchEvent(new Event('kredit:ready'));
+  return () => {
+    ready = false;
+    if (chart) chart.destroy();
+    delete window.KreditCalc;
+  };
+};

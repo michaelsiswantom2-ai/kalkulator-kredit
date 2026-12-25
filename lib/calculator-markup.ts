@@ -29,6 +29,7 @@ export const calculatorMarkup = `<div class="widget-container">
       <div class="export-group" role="group" aria-label="Ekspor">
         <button class="btn-export" id="btn-xlsx" type="button">Ekspor Spreadsheet</button>
         <button class="btn-export" id="btn-pdf" type="button">Ekspor PDF</button>
+        <button class="btn-export" id="btn-email" type="button">Kirim ke Email</button>
         <button class="btn-ghost" id="btn-csv" type="button">CSV</button>
       </div>
     </div>

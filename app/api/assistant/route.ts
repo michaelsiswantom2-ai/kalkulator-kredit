@@ -1,7 +1,7 @@
 import {
-  convertToModelMessages, createUIMessageStreamResponse, isStepCount, safeValidateUIMessages, streamText, toUIMessageStream
+  APICallError, convertToModelMessages, createUIMessageStreamResponse, RetryError, safeValidateUIMessages, streamText, toUIMessageStream
 } from 'ai';
-import { type AssistantMessage, instructions, MODEL, tools } from '@/lib/assistant';
+import { assistantConfigured, type AssistantMessage, instructions, MODEL, tools } from '@/lib/assistant';
 import { fail, requireUser } from '@/lib/http';
 import { MAX_QUESTION } from '@/lib/simulation';
 import { LIMITS, release, reserve } from '@/lib/usage';
@@ -9,12 +9,19 @@ import { LIMITS, release, reserve } from '@/lib/usage';
 export const maxDuration = 60;
 
 const MAX_CHAT = 60_000;
-const HISTORY = 20;
+const HISTORY = 10;
 const PARTS = ['text', 'step-start', 'tool-rekomendasikan']; // tanpa file: lampiran bisa memicu unduhan dan biaya besar
+
+// Kuota per menit penyedia AI terlampaui: cukup tunggu sebentar.
+function isBusy(error: unknown) {
+  const cause = RetryError.isInstance(error) ? error.lastError : error;
+  return APICallError.isInstance(cause) && cause.statusCode === 429;
+}
 
 export async function POST(req: Request) {
   const userId = await requireUser();
   if (!userId) return fail(401, 'Silakan masuk untuk memakai asisten.');
+  if (!assistantConfigured()) return fail(503, 'Asisten belum diaktifkan di situs ini.');
 
   const raw = await req.text();
   if (raw.length > MAX_CHAT) return fail(413, 'Percakapan terlalu panjang. Mulai percakapan baru.');
@@ -40,10 +47,10 @@ export async function POST(req: Request) {
     instructions,
     messages: await convertToModelMessages(recent, { tools, ignoreIncompleteToolCalls: true }),
     tools,
-    stopWhen: isStepCount(2),
-    maxOutputTokens: 1500,
+    maxOutputTokens: 1200,
+    maxRetries: 1,
     abortSignal: req.signal,
-    providerOptions: { gateway: { caching: 'auto' } },
+    providerOptions: { groq: { reasoningEffort: 'medium', parallelToolCalls: false } },
     onError: ({ error }) => {
       console.error('Asisten gagal', error);
       release(slot.id).catch(() => {});
@@ -53,7 +60,9 @@ export async function POST(req: Request) {
     stream: toUIMessageStream({
       stream: result.stream,
       sendReasoning: false,
-      onError: () => 'Asisten sedang tidak tersedia. Coba lagi nanti.'
+      onError: (error) => (isBusy(error)
+        ? 'Asisten sedang ramai. Tunggu sekitar satu menit, lalu coba lagi.'
+        : 'Asisten sedang tidak tersedia. Coba lagi nanti.')
     })
   });
 }

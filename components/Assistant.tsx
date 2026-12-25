@@ -33,14 +33,15 @@ const rp = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', cu
 function toShared(rec: Recommendation): Shared | null {
   const type = LOAN_TYPES.find((t) => t.id === rec.jenis);
   if (!type?.d) return null;
+  const maxTenor = type.r.tenor?.[1] ?? Infinity;
   const { scheme, graceType, ...values } = type.d as Record<string, number> & { scheme: string; graceType: string };
   const next: Record<string, number> = { ...values };
   if (rec.plafon) next.principal = rec.plafon;
   if (rec.nilaiAgunan) next.collateral = rec.nilaiAgunan;
   if (rec.penghasilanBulanan) next.income = rec.penghasilanBulanan;
   if (rec.tenorBulan) {
-    next.tenor = rec.tenorBulan;
-    if (type.d.fixMonths === type.d.tenor) next.fixMonths = rec.tenorBulan; // bunga tetap sepanjang tenor
+    next.tenor = Math.min(rec.tenorBulan, maxTenor);
+    if (type.d.fixMonths === type.d.tenor) next.fixMonths = next.tenor; // bunga tetap sepanjang tenor
   }
   return { name: '', state: { v: 1, type: type.id, scheme, graceType, basis: type.basis ?? 'dsr', currency: 'IDR', values: next } };
 }
@@ -52,13 +53,15 @@ function RecommendationCard({ rec }: { rec: Recommendation }) {
   const facts = [
     rec.plafon && `Plafon ${rp(rec.plafon)}`,
     rec.nilaiAgunan && `Agunan ${rp(rec.nilaiAgunan)}`,
-    rec.tenorBulan && `Tenor ${rec.tenorBulan} bulan`,
+    rec.tenorBulan && `Tenor ${shared.state.values.tenor} bulan`,
     rec.penghasilanBulanan && `${type.basis === 'dscr' ? 'NOI' : 'Penghasilan'} ${rp(rec.penghasilanBulanan)}/bulan`
   ].filter(Boolean);
   return (
     <div className="ai-rec">
       <strong>{type.full}</strong>
       <p>{rec.alasan}</p>
+      <p><b>Perhatikan:</b> {rec.risiko}</p>
+      {rec.alternatif && <p><b>Alternatif:</b> {rec.alternatif}</p>}
       {facts.length > 0 && <p className="ai-facts">{facts.join(' · ')}</p>}
       <button className="btn-export" type="button" onClick={() => window.dispatchEvent(new CustomEvent('kredit:apply', { detail: shared }))}>
         Simulasikan {type.name}

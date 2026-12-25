@@ -3,7 +3,7 @@ import { db } from './db';
 // Batas pemakaian per 24 jam: per akun dan seluruh situs (kuota Gmail dan biaya AI ditanggung pemilik situs).
 export const LIMITS = {
   email: { user: 10, site: 300 },
-  assistant: { user: 20, site: 100 }
+  assistant: { user: 10, site: 90 } // paket gratis Groq: 100 per hari
 };
 
 // Memesan satu jatah. Dikunci supaya permintaan bersamaan tidak melewati batas.

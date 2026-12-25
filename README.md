@@ -9,11 +9,11 @@ Next.js + Clerk (login) + Neon Postgres (simulasi tersimpan), berjalan di Vercel
 - `app/api/simulations`: API; setiap query dibatasi `user_id`
 - `lib/share.ts`, `components/ShareDialogs.tsx`: bagikan dan impor parameter (tautan `#p=…` atau file .json)
 - `app/api/email`, `lib/email.ts`: kirim PDF/spreadsheet lewat Gmail
-- `components/Assistant.tsx`, `app/api/assistant`, `lib/assistant.ts`: asisten AI (model dan instruksi) lewat Vercel AI Gateway
+- `components/Assistant.tsx`, `app/api/assistant`, `lib/assistant.ts`: asisten AI (model dan instruksi) lewat Groq
 - `lib/usage.ts`: batas harian email dan asisten, per akun dan seluruh situs
 
 Lokal: `vercel link`, `vercel env pull`, `npm install`, `npm run migrate`, `npm run dev`.
 Tes API: `DATABASE_URL=postgres://…@localhost/… npm test` (hanya Postgres lokal).
 Deploy: otomatis oleh Vercel setiap push ke `main` (tabel dibuat otomatis saat build).
 
-Variabel yang diisi manual di Vercel: `GMAIL_USER` (alamat Gmail pengirim) dan `GMAIL_APP_PASSWORD` (App Password Google). Tanpa keduanya, fitur kirim email menampilkan pesan belum aktif. Asisten AI tidak butuh kunci di Vercel, tetapi akun Vercel harus punya kredit AI Gateway.
+Variabel yang diisi manual di Vercel: `GMAIL_USER` (alamat Gmail pengirim) dan `GMAIL_APP_PASSWORD` (App Password Google); tanpa keduanya, fitur kirim email menampilkan pesan belum aktif. `GROQ_API_KEY` mengaktifkan asisten AI (paket gratis Groq, tanpa kartu kredit).

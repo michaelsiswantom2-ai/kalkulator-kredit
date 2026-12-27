@@ -4,7 +4,10 @@ import pg from 'pg';
 const connectionString = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!connectionString) throw new Error('DATABASE_URL belum diatur');
 
-const client = new pg.Client({ connectionString });
+// Sama seperti lib/db.ts: sslmode=verify-full eksplisit agar pg tidak memberi peringatan SSL.
+const client = new pg.Client({
+  connectionString: connectionString.replace(/([?&])sslmode=(?:prefer|require|verify-ca)(?=&|$)/, '$1sslmode=verify-full'),
+});
 await client.connect();
 try {
   await client.query(`
